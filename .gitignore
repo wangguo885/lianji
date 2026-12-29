@@ -1,4 +1,5 @@
 dist/
+windows/dist/
 .signing/
 .build/
 *.p12
@@ -7,6 +8,7 @@ dist/
 *.pem
 *.key
 *.apk
+*.exe
 *.idsig
 *password*
 *.json

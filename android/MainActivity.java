@@ -23,7 +23,10 @@ public final class MainActivity extends Activity {
     public final class Files {
         @JavascriptInterface public void openIssue(String url) {
             if (url == null || url.length() > 7400 ||
-                !url.matches("https://github[.]com/[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}/issues/new[?]title=[A-Za-z0-9._~%+-]+&body=[A-Za-z0-9._~%+-]+")) return;
+                !url.matches("https://github[.]com/[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}/issues/new[?]title=[A-Za-z0-9._~%+-]+&body=[A-Za-z0-9._~%+-]+")) {
+                runOnUiThread(() -> toast("反馈内容过长或链接无效，请复制后手动提交"));
+                return;
+            }
             runOnUiThread(() -> {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -34,7 +37,11 @@ public final class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void shareFeedback(String text) {
-            if (text == null || text.trim().isEmpty() || text.length() > 3000) return;
+            if (text == null || text.trim().isEmpty()) return;
+            if (text.length() > 3000) {
+                runOnUiThread(() -> toast("反馈内容过长，请精简后再试"));
+                return;
+            }
             runOnUiThread(() -> {
                 Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, text);
@@ -46,7 +53,11 @@ public final class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void copyFeedback(String text) {
-            if (text == null || text.trim().isEmpty() || text.length() > 3000) return;
+            if (text == null || text.trim().isEmpty()) return;
+            if (text.length() > 3000) {
+                runOnUiThread(() -> toast("反馈内容过长，请精简后再试"));
+                return;
+            }
             runOnUiThread(() -> {
                 try {
                     android.content.ClipboardManager clipboard =
@@ -70,10 +81,18 @@ public final class MainActivity extends Activity {
                 motor.vibrate(android.os.VibrationEffect.createOneShot(220, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
             }
         }
+        private File pendingFile() {
+            return new File(getCacheDir(), "pending_export.json");
+        }
         @JavascriptInterface public void exportData(String text) {
             runOnUiThread(() -> {
                 if (pending != null) return;
                 pending = text;
+                if (text != null) {
+                    try (FileOutputStream fos = new FileOutputStream(pendingFile())) {
+                        fos.write(text.getBytes(StandardCharsets.UTF_8));
+                    } catch (IOException | RuntimeException ignored) {}
+                }
                 try {
                     Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE)
@@ -82,6 +101,7 @@ public final class MainActivity extends Activity {
                     startActivityForResult(i,EXPORT);
                 } catch (RuntimeException e) {
                     pending=null;
+                    pendingFile().delete();
                     toast("未能打开系统文件选择器");
                 }
             });
@@ -148,14 +168,27 @@ public final class MainActivity extends Activity {
         if(request==IMPORT && picker!=null){
             picker.onReceiveValue(uri==null?null:new Uri[]{uri});picker=null;
         } else if(request==EXPORT){
-            final String text=pending;pending=null;
-            if(uri==null)return;
-            if(text==null){toast("请重新导出备份");return;}
-            try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){
-                if(stream==null)throw new IOException();
-                stream.write(text.getBytes(StandardCharsets.UTF_8));
-            } catch(IOException|RuntimeException ex){toast("导出失败，请重试");return;}
-            toast("已导出练迹备份");
+            File cacheFile=new File(getCacheDir(),"pending_export.json");
+            String text=pending;pending=null;
+            try {
+                if(uri==null)return;
+                if(text==null && cacheFile.isFile()){
+                    try(FileInputStream fis=new FileInputStream(cacheFile);ByteArrayOutputStream bos=new ByteArrayOutputStream()){
+                        byte[] buf=new byte[8192]; int n;
+                        while((n=fis.read(buf))!=-1)bos.write(buf,0,n);
+                        text=bos.toString("UTF-8");
+                    } catch(IOException|RuntimeException ignored){}
+                }
+                if(text==null){toast("请重新导出备份");return;}
+                try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){
+                    if(stream==null)throw new IOException();
+                    stream.write(text.getBytes(StandardCharsets.UTF_8));
+                } catch(IOException|RuntimeException ex){toast("导出失败，请重试");return;}
+                toast("已导出练迹备份");
+                if(page!=null)page.evaluateJavascript("typeof markBackupDone==='function' && markBackupDone()",null);
+            } finally {
+                if(cacheFile.exists())cacheFile.delete();
+            }
         }
     }
     @Override public void onBackPressed(){

@@ -1,13 +1,22 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10151e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="练迹">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <title>练迹</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#182334;--muted:#657184;--line:#e6e9ef;--blue:#315ed4;--light:#edf2ff;--paper:#f5f6f8}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Roboto,Arial,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;padding-bottom:calc(84px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+html{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));scrollbar-gutter:stable}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Roboto,Arial,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;padding:0 env(safe-area-inset-right,0px) calc(84px + env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px);-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit;min-width:0}
 button,select,summary{cursor:pointer;touch-action:manipulation}
 button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;font-weight:600;padding:8px 12px;border-radius:13px;min-height:46px}
@@ -19,6 +28,8 @@ input:focus,textarea:focus{background:white}
 input[type=number]{appearance:textfield}
 input::-webkit-inner-spin-button{appearance:none}
 h1,h2,p,h3{margin:0}
+h1,h2,h3{text-wrap:balance}
+p,li{text-wrap:pretty}
 h1{font-size:23px;letter-spacing:-.6px;line-height:1.25}
 h2{font-size:19px;letter-spacing:-.5px}
 h3{font-size:16px}
@@ -29,7 +40,7 @@ svg{display:block;max-width:100%;flex:none}
 .wrap,main{width:min(100% - 32px,570px);margin:auto}
 .row,.bar,.brand,nav{display:flex;align-items:center;gap:9px}
 .bar{justify-content:space-between}
-header{height:64px}
+header{min-height:64px;height:auto;padding-top:env(safe-area-inset-top,0px)}
 .brand{font-size:21px;font-weight:800;letter-spacing:.5px}
 .brand svg{width:32px}
 .status{font-size:12px}
@@ -37,7 +48,7 @@ header{height:64px}
 .status.error,.danger{color:#af2938}
 .status.error:before{background:currentColor}
 #settings{margin-right:-10px;width:46px}
-nav{position:fixed;z-index:4;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));justify-content:center;gap:0}
+nav{position:fixed;z-index:4;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px max(4px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));justify-content:center;gap:0}
 nav button{flex:1;max-width:140px;flex-direction:column;gap:4px;color:var(--muted);font-size:12px;padding:6px}
 nav .active{color:var(--blue)}
 nav .active svg{stroke-width:2.35}
@@ -114,7 +125,8 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:22px 0}
 dialog{border:none;border-radius:24px;width:min(490px,94vw);padding:22px;color:inherit;max-height:90vh;max-height:90dvh;overscroll-behavior:contain}
 dialog::backdrop{background:#0b1c386b}
 dialog .stack{gap:12px;margin-top:14px}
-body:has(dialog[open]){overflow:hidden}
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 #content .grid{margin:0}
 #content .step{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .step input{grid-column:1/-1;text-align:center;font-size:20px;font-weight:600}
@@ -397,6 +409,10 @@ body.first #welcome{display:block;max-width:480px;width:calc(100% - 32px);margin
 #feedbackForm .feedbackActions{display:flex;flex-wrap:wrap;gap:6px}
 #feedbackForm .feedbackActions button{flex:1;padding:6px;font-size:13px}
 #settingsFeedback{width:100%;color:var(--blue);border:1px solid var(--line)}
+.installBox{padding:12px 14px;background:var(--paper);border-radius:14px;border:1px solid var(--line)}
+.installBox p{margin-top:4px;font-size:13px}
+.backupNote{font-size:12px;color:var(--muted)}
+.backupNote.warn{color:#ffcc98}
 @media(max-width:365px){header .row{gap:4px}#feedback svg{display:none}#feedback{padding:0 3px}header .brand{gap:6px}#status{max-width:85px}}
 
 </style>
@@ -463,7 +479,7 @@ body.first #welcome{display:block;max-width:480px;width:calc(100% - 32px);margin
 <div id="report" class="hide"></div>
 <footer>记录仅保存在本机，可从右上角导出备份。</footer>
 </main>
-<dialog id="modal"><div class="bar"><h2 id="modalTitle"></h2><button class="icon" aria-label="关闭" id="close">×</button></div><div class="stack" id="content"></div></dialog>
+<dialog id="modal" closedby="any" aria-labelledby="modalTitle"><div class="bar"><h2 id="modalTitle"></h2><button class="icon" aria-label="关闭" id="close">×</button></div><div class="stack" id="content"></div></dialog>
 <input type="file" accept=".json" class="hide" id="restore">
 <script>
 'use strict';
@@ -1538,6 +1554,7 @@ function openLive(){
  day=db.live.date;show(0);window.scrollTo(0,0)
 }
 function startLive(){
+ unlockAudio();
  if(db.live)return openLive();
  if(day!==now())return editBurn();
  if(phase()===null||phase()===3||phase()<0){show(0);window.scrollTo(0,0);return}
@@ -1562,7 +1579,7 @@ function endLive(){
 }
 function drawLive(){
  const l=db.live,box=$('sessionBar');
- window.Lianji?.keepAwake?.(!!l?.start&&tab===0&&activeSession());
+ setWakeLock(!!l?.start&&tab===0&&activeSession());
  box.classList.toggle('running',!!l&&activeSession());
  box.classList.toggle('hide',!l&&(day!==now()||phase()===3));
  if(!l||!activeSession()){
@@ -1583,9 +1600,48 @@ function drawLive(){
  };
  $('stopLive').onclick=endLive;updateLive()
 }
+let wakeSentinel=null,audioCtx=null;
+async function setWakeLock(on){
+ if(window.Lianji?.keepAwake){window.Lianji.keepAwake(!!on);return}
+ if(!('wakeLock' in navigator))return;
+ try{
+  if(on){
+   if(!wakeSentinel&&!document.hidden)wakeSentinel=await navigator.wakeLock.request('screen');
+  }else if(wakeSentinel){
+   await wakeSentinel.release();wakeSentinel=null
+  }
+ }catch{}
+}
+function unlockAudio(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  if(!audioCtx)audioCtx=new AC();
+  if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+ }catch{}
+}
+function playChime(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  if(!audioCtx)audioCtx=new AC();
+  if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+  const t=audioCtx.currentTime;
+  [880,1174.66].forEach((freq,i)=>{
+   const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+   osc.type='sine';osc.frequency.value=freq;
+   gain.gain.setValueAtTime(0.0001,t+i*0.14);
+   gain.gain.exponentialRampToValueAtTime(0.14,t+i*0.14+0.02);
+   gain.gain.exponentialRampToValueAtTime(0.0001,t+i*0.14+0.28);
+   osc.connect(gain);gain.connect(audioCtx.destination);
+   osc.start(t+i*0.14);osc.stop(t+i*0.14+0.3);
+  });
+ }catch{}
+}
 function flashRest(){
  if(window.Lianji?.buzz)Lianji.buzz();
- else if(navigator.vibrate)navigator.vibrate(200)
+ else if(navigator.vibrate)navigator.vibrate(200);
+ else playChime()
 }
 setInterval(updateLive,500);
 
@@ -1599,7 +1655,7 @@ function tick(){
  $('duration').disabled=!!deadline;
  if(deadline&&!remain&&rang!==deadline){rang=deadline;if(!document.hidden)flashRest()}
 }
-$('timerButton').onclick=()=>{deadline=deadline?0:Date.now()+seconds*1000;tick()};
+$('timerButton').onclick=()=>{unlockAudio();deadline=deadline?0:Date.now()+seconds*1000;tick()};
 $('duration').onclick=()=>{
  modal('组间计时',[30,60,90,120,150,180].map(n=>'<button data-sec="'+n+'" class="'+(n===seconds?'sub':'')+'">'+n+' 秒</button>').join(''));
  all('[data-sec]').forEach(b=>b.onclick=()=>{db.rest=seconds=+b.dataset.sec;save();tick();updateLive();$('modal').close()})
@@ -1777,7 +1833,7 @@ function show(view=tab){
  ['diary','mealPage','bodyPage','report','calendarPage','homePage'].forEach((id,i)=>$(id).classList.toggle('hide',i!==tab));
  record=db.days[day]||{sets:[],meals:['','',''],water:0};
  document.querySelector('.date').classList.toggle('hide',tab===4);
- if(tab!==0)window.Lianji?.keepAwake?.(false);
+ if(tab!==0)setWakeLock(false);
  if(tab===5){drawHome();return}
  if(tab===2)drawBody();
  if(tab===4){renderMonth();return}
@@ -1806,13 +1862,23 @@ function handleBack(){
 }
 let lastDate=now();
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden||!db.ready)return;
+ if(document.hidden){if(wakeSentinel){wakeSentinel.release().catch(()=>{});wakeSentinel=null}return}
+ if(!db.ready)return;
  if(day===lastDate&&lastDate!==now()&&!$('modal').open&&!db.live){day=now();show()}
- lastDate=now();tick()
+ lastDate=now();tick();
+ if(db.live?.start&&tab===0&&activeSession())setWakeLock(true);
 });
 
 function modal(title,html){$('modalTitle').textContent=title;$('content').innerHTML=html;$('modal').showModal();$('modal').scrollTop=0}
 $('close').onclick=()=>$('modal').close();
+if(!('closedBy' in HTMLDialogElement.prototype)){
+ $('modal').addEventListener('click',event=>{
+  if(event.target!==$('modal'))return;
+  const rect=$('modal').getBoundingClientRect();
+  const inside=rect.top<=event.clientY&&event.clientY<=rect.top+rect.height&&rect.left<=event.clientX&&event.clientX<=rect.left+rect.width;
+  if(!inside)$('modal').close();
+ });
+}
 function edit(food){
  if(!food)return planEditor();
  modal('常吃餐设置','<p>输入常用的食物组合和份量。留空可隐藏该快捷入口。</p>'+['早餐','午餐','晚餐'].map((n,i)=>'<label>'+n+'<input maxlength="200" value="'+escapeText(db.foods[i])+'" placeholder="食物名称和份量"></label>').join('')+'<button class="primary" id="apply">保存</button>');
@@ -1820,8 +1886,8 @@ function edit(food){
 }
 $('editPlan').onclick=()=>edit(false);$('foodEdit').onclick=()=>edit(true);
 // Set this to the upstream GitHub owner/repository when publishing a fork.
-const feedbackRepo = '';
-const appVersion='1.1.0';
+const feedbackRepo = 'wangguo885/lianji';
+const appVersion='1.2.0';
 function validRepo(value){
  return /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_.-]{1,100}$/.test(value)&&![/\/\.{1,2}$/,/-\//].some(pattern=>pattern.test(value))
 }
@@ -1918,14 +1984,82 @@ function previewFeedback(k){
 }
 $('feedback').onclick=feedbackForm;
 
+const backupKey='lianji.lastBackup.v1';
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
+window.addEventListener('appinstalled',()=>{deferredInstall=null});
+function isStandaloneApp(){
+ return !!(window.Lianji||window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone)
+}
+function getBackupInfo(){
+ let last='';
+ try{last=localStorage.getItem(backupKey)||''}catch{}
+ const daysCount=Object.keys(db.days).length;
+ let stale=false;
+ if(daysCount>=7){
+  if(!last)stale=true;
+  else{
+   const diff=(new Date(now()+'T12:00:00')-new Date(last+'T12:00:00'))/86400000;
+   stale=Number.isFinite(diff)&&diff>=14;
+  }
+ }
+ return {last,daysCount,stale};
+}
+function markBackupDone(){
+ try{localStorage.setItem(backupKey,now())}catch{}
+ const footer=document.querySelector('footer');
+ if(footer)footer.textContent='记录仅保存在本机 · 上次备份 '+now();
+}
+function installHintHtml(){
+ if(isStandaloneApp())return '';
+ if(deferredInstall){
+  return '<div class="installBox"><h3>安装到设备</h3><p>安装后可作为独立窗口全屏离线打开，数据仍保存在本机。</p><button id="installPwa" class="sub wideButton">安装到桌面 / 主屏幕</button></div>';
+ }
+ const ua=navigator.userAgent||'';
+ const isIOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const isSafari=/Safari/i.test(ua)&&!/Chrome|Chromium|Edg|OPR|Android/i.test(ua);
+ if(isIOS){
+  return '<div class="installBox"><h3>安装到主屏幕（iPhone / iPad）</h3><p>在 Safari 点底部「分享」→「添加到主屏幕」，即可全屏离线使用。</p></div>';
+ }
+ if(isSafari&&/Mac/i.test(ua)){
+  return '<div class="installBox"><h3>安装到程序坞（Mac）</h3><p>在 Safari 菜单栏选择「文件 → 添加到程序坞」，即可作为独立应用离线使用。</p></div>';
+ }
+ return '<div class="installBox"><h3>安装到设备</h3><p>可在浏览器地址栏安装为桌面应用离线使用，或在 GitHub Releases 下载 Windows / Android 独立安装包。</p></div>';
+}
 $('settings').onclick=()=>{
- const p=db.person;
- modal('练迹 · '+appVersion,'<div class="block"><h3>'+(p?p.age+' 岁 · '+p.height+' cm · '+p.weight+' kg':'仅记录模式')+'</h3><p>训练计划 · '+modes[db.mode].title+'</p></div><div class="grid"><button class="sub" id="setupProfile">身体资料</button><button class="sub" id="setupPlan">训练计划</button></div><button id="settingsFeedback">功能建议与问题反馈　›</button><details><summary>快速上手</summary><p>首页选择当天训练。自由安排模式需每天选择，其他计划按顺序轮换。训练日点开始，记录单组即自动计时休息。点倒计时跳过，空闲时可设置组间时长。力量训练结束后，再单独记录爬坡。</p><p>饮食页可输入“米饭150克，鸡胸肉100克”。核对配料和份量后计入。记完整天再点核对，所有消耗和缺口都是估算。</p><p>每天在快速记录中填写步数。若手机没带上跑步机，请勾选已排除。身体页可比较围度与照片，首页底部能打开月报。</p></details><h3>本机备份</h3><p>数据仅保存在本机。卸载、清除数据或更换设备前，请先导出。备份是明文 JSON 文件，请妥善保管。</p><button class="primary" id="out">导出全部日记</button><button class="sub" id="import">从备份恢复</button><details><summary>本机安全副本</summary><p>每天首次打开时保留一份之前的日记，另保留最近一次恢复前的内容。更换手机前请单独导出。</p><div class="grid"><button id="dailyCopy" class="sub">当日初始副本</button><button id="previousCopy" class="sub">恢复前副本</button></div></details>');
+ const p=db.person,bk=getBackupInfo();
+ const backupText=bk.last?'上次导出：'+bk.last:'尚未导出过备份';
+ const backupClass=bk.stale?'backupNote warn':'backupNote';
+ const backupHint=bk.stale?'（已记录 '+bk.daysCount+' 天，建议定期导出以防数据丢失）':'';
+ modal('练迹 · '+appVersion,'<div class="block"><h3>'+(p?p.age+' 岁 · '+p.height+' cm · '+p.weight+' kg':'仅记录模式')+'</h3><p>训练计划 · '+modes[db.mode].title+'</p></div><div class="grid"><button class="sub" id="setupProfile">身体资料</button><button class="sub" id="setupPlan">训练计划</button></div>'+installHintHtml()+'<button id="settingsFeedback">功能建议与问题反馈　›</button><details><summary>快速上手</summary><p>首页选择当天训练。自由安排模式需每天选择，其他计划按顺序轮换。训练日点开始，记录单组即自动计时休息。点倒计时跳过，空闲时可设置组间时长。力量训练结束后，再单独记录爬坡。</p><p>饮食页可输入“米饭150克，鸡胸肉100克”。核对配料和份量后计入。记完整天再点核对，所有消耗和缺口都是估算。</p><p>每天在快速记录中填写步数。若手机没带上跑步机，请勾选已排除。身体页可比较围度与照片，首页底部能打开月报。</p></details><h3>本机备份</h3><p class="'+backupClass+'">'+escapeText(backupText+backupHint)+'</p><p>数据仅保存在本机。卸载、清除数据或更换设备前，请先导出。备份是明文 JSON 文件，请妥善保管。</p><button class="primary" id="out">导出全部日记</button><button class="sub" id="import">从备份恢复</button><details><summary>本机安全副本</summary><p>每天首次打开时保留一份之前的日记，另保留最近一次恢复前的内容。更换手机前请单独导出。</p><div class="grid"><button id="dailyCopy" class="sub">当日初始副本</button><button id="previousCopy" class="sub">恢复前副本</button></div></details>');
  $('setupProfile').onclick=()=>editPerson();$('setupPlan').onclick=planEditor;$('settingsFeedback').onclick=feedbackForm;
- $('out').onclick=()=>{if(window.Lianji){Lianji.exportData(JSON.stringify(db));return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='练迹-日记-'+now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+ if($('installPwa'))$('installPwa').onclick=async()=>{
+  if(!deferredInstall)return;
+  const ev=deferredInstall;deferredInstall=null;
+  try{ev.prompt();await ev.userChoice}catch{}
+  if($('modal').open)$('settings').click();
+ };
+ $('out').onclick=()=>{
+  if(window.Lianji){Lianji.exportData(JSON.stringify(db));return}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+  a.download='练迹-日记-'+now()+'.json';
+  a.click();
+  markBackupDone();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ };
  $('dailyCopy').onclick=()=>openCopy(dailyKey);$('previousCopy').onclick=()=>openCopy(restoreKey);
  $('import').onclick=()=>$('restore').click()
 };
+(()=>{
+ const bk=getBackupInfo(),footer=document.querySelector('footer');
+ if(footer&&bk.last)footer.textContent='记录仅保存在本机 · 上次备份 '+bk.last;
+ else if(footer&&bk.stale)footer.textContent='已记录 '+bk.daysCount+' 天尚未导出备份，可从右上角导出。';
+})();
+if('serviceWorker' in navigator&&!window.Lianji&&location.protocol==='https:'&&location.hostname!=='community.lianji.invalid'){
+ navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+if(!window.Lianji&&navigator.storage?.persist){navigator.storage.persist().catch(()=>{})}
 $('restore').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;e.target.value='';
  let x;
