@@ -1,0 +1,17 @@
+dist/
+.signing/
+.build/
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+*.apk
+*.idsig
+*password*
+*.json
+.env*
+__pycache__/
+.idea/
+.DS_Store
+Thumbs.db
